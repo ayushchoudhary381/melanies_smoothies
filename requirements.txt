@@ -1,3 +1,7 @@
 # requirments.txt
 snowflake-snowpark-python
 streamlit
+streamlit
+snowflake-snowpark-python
+requests
+pandas
