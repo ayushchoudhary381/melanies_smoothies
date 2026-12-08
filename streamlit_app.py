@@ -1,8 +1,8 @@
-
 import streamlit as st
-
 from snowflake.snowpark.functions import col
-cnx=st.connection("snowflake")
+import requests
+
+cnx = st.connection("snowflake")
 session = cnx.session()
 
 st.title("Customize Your Smoothie! 🥤")
@@ -26,27 +26,23 @@ ingredients_list = st.multiselect(
 )
 
 if ingredients_list:
-    ingredients_string = " ".join(ingredients_list)
+    ingredients_string = ""
+
+    for fruit_chosen in ingredients_list:
+        ingredients_string += fruit_chosen + " "
+        smoothiefroot_response = requests.get("https://my.smoothiefroot.com/api/fruit/watermelon")
+        sf_df = st.dataframe(data=smoothiefroot_response.json(), use_container_width=True)
 
     st.write("Selected ingredients:", ingredients_string)
 
     if st.button("Submit Order"):
         if name_on_order.strip():
-            session.sql(
-                """
-                INSERT INTO SMOOTHIES.PUBLIC.ORDERS
-                (INGREDIENTS, NAME_ON_ORDER)
-                VALUES (?, ?)
-                """,
-                params=[ingredients_string, name_on_order]
-            ).collect()
-
+            safe_name = name_on_order.strip().replace("'", "''")
+            my_insert_stmt = f"""
+                INSERT INTO SMOOTHIES.PUBLIC.ORDERS (INGREDIENTS, NAME_ON_ORDER)
+                VALUES ('{ingredients_string}', '{safe_name}')
+            """
+            session.sql(my_insert_stmt).collect()
             st.success("Your Smoothie is ordered! ✅")
         else:
             st.warning("Please enter your name.")
-
-
-import requests  
-smoothiefroot_response = requests.get("https://my.smoothiefroot.com/api/fruit/watermelon")  
-#st.text(smoothiefroot_response.json())
-sf_df=st.dataframe(data=smoothiefroot_response.json(),use_container_width=True)
